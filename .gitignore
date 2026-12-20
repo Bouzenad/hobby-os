@@ -38,10 +38,15 @@
 *.out
 *.app
 
+*.cfg
+*.iso
+myos
+
 # Build directories
 [Bb]uild/
 [Bb]uild-*/
 cmake-build-*/
+isodir/
 
 # CMake generated files
 CMakeFiles/
