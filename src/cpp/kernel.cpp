@@ -76,14 +76,39 @@ extern "C" {
 		terminal_buffer[index] = vga_entry(c, color); 
 	}
 
+	void terminal_moveupaline(size_t y)
+	{
+		// y must be larger than 0, otherwise UB
+		for (size_t x = 0; x < VGA_WIDTH; x++) {
+			terminal_buffer[(y - 1) * VGA_WIDTH + x] = terminal_buffer[y * VGA_WIDTH + x];
+			// made the choice of emptying the current line instead of duplicating
+			terminal_buffer[y * VGA_WIDTH + x] = vga_entry(' ', terminal_color);
+		}
+	}
+
+	void terminal_scrollup()
+	{
+		for (size_t y = 1; y < VGA_HEIGHT; y++)
+			terminal_moveupaline(y);
+	}
+
 	void terminal_putchar(char c)
 	{
-		terminal_putentryat(c, terminal_color, terminal_column, terminal_row);
-		if (++terminal_column == VGA_WIDTH) {
+		if (c == '\n') {
+			terminal_row++;
 			terminal_column = 0;
-			if (++terminal_row == VGA_HEIGHT) {
-				terminal_row = 0;
+		}
+		else {
+			terminal_putentryat(c, terminal_color, terminal_column, terminal_row);
+			if (++terminal_column == VGA_WIDTH) {
+				terminal_column = 0;
+				terminal_row++;
 			}
+		}
+		if (terminal_row == VGA_HEIGHT) { // might want to replace with >=
+			// scroll is destructive
+			terminal_scrollup();
+			terminal_row = VGA_HEIGHT - 1;
 		}
 	}
 
@@ -101,6 +126,11 @@ extern "C" {
 	void kernel_main(void)
 	{
 		terminal_initialize();
-		terminal_writestring("Hello, kernel world!");
+		for (int i = 0; i < VGA_HEIGHT + 10; i++) {
+			for (int j = 0; j < i; j++) {
+				terminal_writestring("*");
+			}
+			terminal_writestring("\n");
+		}
 	}
 }
